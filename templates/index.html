@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive web dashboard for Google BigQuery release notes. Track features, deprecations, and changes, and share them directly on Twitter/X.">
+    <title>BigQuery Release Insights Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation (Decorative & Functional) -->
+        <aside class="sidebar" aria-label="Main Navigation">
+            <div class="sidebar-logo">
+                <svg viewBox="0 0 24 24" class="logo-icon" aria-hidden="true">
+                    <path fill="currentColor" d="M19,3H5C3.89,3 3,3.89 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M19,19H5V5H19V19M17,17H7V15H17V17M17,13H7V11H17V13M17,9H7V7H17V9Z"/>
+                </svg>
+                <span>Google Cloud</span>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" id="nav-dashboard">
+                    <svg viewBox="0 0 24 24" class="nav-icon"><path fill="currentColor" d="M13,3V9H21V3H13M13,21H21V11H13V21M3,21H11V15H3V21M3,13H11V3H3V13Z"/></svg>
+                    Dashboard
+                </a>
+                <a href="https://cloud.google.com/bigquery/docs/release-notes" target="_blank" rel="noopener" class="nav-item">
+                    <svg viewBox="0 0 24 24" class="nav-icon"><path fill="currentColor" d="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/></svg>
+                    Official Docs
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <p>v1.0.0 &copy; 2026</p>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header section -->
+            <header class="app-header">
+                <div class="header-info">
+                    <h1>BigQuery Release Insights</h1>
+                    <p>Track, filter, and share the latest features, enhancements, and deprecations in Google BigQuery.</p>
+                </div>
+                <div class="header-actions">
+                    <button id="btn-refresh" class="btn btn-primary" aria-label="Refresh release notes">
+                        <svg viewBox="0 0 24 24" class="btn-icon spinner-icon" id="refresh-icon"><path fill="currentColor" d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>
+                        <span>Refresh Notes</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Stats Bar -->
+            <section class="stats-bar" aria-label="Release Statistics">
+                <div class="stat-card" id="stat-total">
+                    <span class="stat-label">Total Updates</span>
+                    <span class="stat-value">-</span>
+                </div>
+                <div class="stat-card" id="stat-features">
+                    <span class="stat-label">Features</span>
+                    <span class="stat-value">-</span>
+                </div>
+                <div class="stat-card" id="stat-changes">
+                    <span class="stat-label">Changes & Others</span>
+                    <span class="stat-value">-</span>
+                </div>
+                <div class="stat-card" id="stat-latest-date">
+                    <span class="stat-label">Latest Release</span>
+                    <span class="stat-value">-</span>
+                </div>
+            </section>
+
+            <!-- Filters Bar -->
+            <section class="filters-section" aria-label="Filter Controls">
+                <div class="search-wrapper">
+                    <svg viewBox="0 0 24 24" class="search-icon"><path fill="currentColor" d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"/></svg>
+                    <input type="text" id="search-input" placeholder="Search release notes (e.g., Gemini, capacity)..." aria-label="Search release notes">
+                </div>
+                <div class="type-filters" id="type-filters-container">
+                    <button class="filter-badge active" data-type="all" id="filter-all">All Updates</button>
+                    <button class="filter-badge" data-type="feature" id="filter-feature">Features</button>
+                    <button class="filter-badge" data-type="change" id="filter-change">Changes</button>
+                    <button class="filter-badge" data-type="deprecation" id="filter-deprecation">Deprecations</button>
+                </div>
+            </section>
+
+            <!-- Main Listing Grid -->
+            <section class="dashboard-grid">
+                <!-- Timeline List -->
+                <div class="timeline-container">
+                    <div id="loading-state" class="state-container">
+                        <div class="spinner"></div>
+                        <p>Fetching BigQuery release notes...</p>
+                    </div>
+
+                    <div id="error-state" class="state-container hidden">
+                        <svg viewBox="0 0 24 24" class="error-icon"><path fill="currentColor" d="M12,2L1,21H23L12,2M12,6L19.8,19H4.2L12,6M11,10V14H13V10H11M11,16V18H13V16H11Z"/></svg>
+                        <p>Failed to load release notes. Please try again.</p>
+                        <button id="btn-retry" class="btn btn-secondary">Retry</button>
+                    </div>
+
+                    <div id="empty-state" class="state-container hidden">
+                        <svg viewBox="0 0 24 24" class="empty-icon"><path fill="currentColor" d="M15.5,14h-.79l-.28-.27C15.41,12.59,16,11.11,16,9.5,16,5.91,13.09,3,9.5,3S3,5.91,3,9.5,5.91,16,9.5,16c1.61,0,3.09-.59,4.23-1.57l.27.28v.79l5,4.99L20.49,19l-4.99-5zm-6,0C7.01,14,5,11.99,5,9.5S7.01,5,9.5,5,14,7.01,14,9.5,11.99,14,9.5,14z"/></svg>
+                        <p>No release notes found matching your filters.</p>
+                    </div>
+
+                    <div id="timeline-list" class="timeline-list">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Tweet Sharing Panel -->
+                <aside class="share-panel" aria-label="Tweet Composer Panel">
+                    <div class="share-panel-sticky">
+                        <div class="panel-header">
+                            <h2>Tweet Composer</h2>
+                            <p>Select any update from the timeline to prepare a Tweet.</p>
+                        </div>
+                        
+                        <div id="composer-placeholder" class="composer-placeholder">
+                            <div class="placeholder-graphic">
+                                <svg viewBox="0 0 24 24"><path fill="currentColor" d="M22.46,6C21.69,6.35 20.86,6.58 20,6.69C20.88,6.16 21.56,5.32 21.88,4.31C21.05,4.81 20.13,5.16 19.16,5.36C18.37,4.5 17.26,4 16,4C13.59,4 11.64,5.95 11.64,8.35C11.64,8.69 11.67,9.03 11.75,9.36C8.12,9.18 4.91,7.44 2.76,4.81C2.38,5.47 2.16,6.23 2.16,7.05C2.16,8.56 2.93,9.9 4.09,10.67C3.38,10.65 2.71,10.46 2.12,10.13C2.12,10.15 2.12,10.17 2.12,10.19C2.12,12.3 3.62,14.06 5.61,14.46C5.24,14.56 4.86,14.61 4.47,14.61C4.19,14.61 3.92,14.59 3.66,14.54C4.22,16.27 5.82,17.53 7.72,17.56C6.23,18.73 4.35,19.43 2.3,19.43C1.95,19.43 1.6,19.41 1.25,19.37C3.18,20.6 5.47,21.32 7.93,21.32C15.93,21.32 20.31,14.68 20.31,8.91C20.31,8.72 20.31,8.53 20.3,8.34C21.15,7.72 21.89,6.91 22.46,6Z"/></svg>
+                            </div>
+                            <p>Click "Select to Tweet" on any release note to load it into the editor.</p>
+                        </div>
+
+                        <div id="composer-active" class="composer-active hidden">
+                            <!-- Custom Twitter Card Preview -->
+                            <div class="x-card-preview">
+                                <div class="x-card-header">
+                                    <div class="x-user-avatar">BQ</div>
+                                    <div class="x-user-info">
+                                        <span class="x-user-name">BigQuery Releases</span>
+                                        <span class="x-user-handle">@BigQueryNotes</span>
+                                    </div>
+                                    <span class="x-badge">Preview</span>
+                                </div>
+                                <div class="x-card-body">
+                                    <textarea id="tweet-textarea" rows="6" maxlength="280" aria-label="Tweet text"></textarea>
+                                </div>
+                                <div class="x-card-footer">
+                                    <span class="x-char-counter" id="tweet-char-count">0 / 280</span>
+                                </div>
+                            </div>
+
+                            <div class="composer-actions">
+                                <button id="btn-copy-tweet" class="btn btn-secondary" id="btn-copy">
+                                    <svg viewBox="0 0 24 24" class="btn-icon"><path fill="currentColor" d="M19,21H8V7H19M19,5H8A2,2 0 0,0 6,7V21A2,2 0 0,0 8,23H19A2,2 0 0,0 21,21V7A2,2 0 0,0 19,5M16,1H4A2,2 0 0,0 2,3V17H4V3H16V1Z"/></svg>
+                                    Copy Link
+                                </button>
+                                <button id="btn-publish-tweet" class="btn btn-tweet" id="btn-tweet">
+                                    <svg viewBox="0 0 24 24" class="btn-icon"><path fill="currentColor" d="M22.46,6C21.69,6.35 20.86,6.58 20,6.69C20.88,6.16 21.56,5.32 21.88,4.31C21.05,4.81 20.13,5.16 19.16,5.36C18.37,4.5 17.26,4 16,4C13.59,4 11.64,5.95 11.64,8.35C11.64,8.69 11.67,9.03 11.75,9.36C8.12,9.18 4.91,7.44 2.76,4.81C2.38,5.47 2.16,6.23 2.16,7.05C2.16,8.56 2.93,9.9 4.09,10.67C3.38,10.65 2.71,10.46 2.12,10.13C2.12,10.15 2.12,10.17 2.12,10.19C2.12,12.3 3.62,14.06 5.61,14.46C5.24,14.56 4.86,14.61 4.47,14.61C4.19,14.61 3.92,14.59 3.66,14.54C4.22,16.27 5.82,17.53 7.72,17.56C6.23,18.73 4.35,19.43 2.3,19.43C1.95,19.43 1.6,19.41 1.25,19.37C3.18,20.6 5.47,21.32 7.93,21.32C15.93,21.32 20.31,14.68 20.31,8.91C20.31,8.72 20.31,8.53 20.3,8.34C21.15,7.72 21.89,6.91 22.46,6Z"/></svg>
+                                    Tweet Now
+                                </button>
+                            </div>
+                            
+                            <div class="feedback-msg hidden" id="feedback-msg">
+                                Link copied to clipboard!
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </section>
+        </main>
+    </div>
+
+    <!-- Main JS Application -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

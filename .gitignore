@@ -1,0 +1,19 @@
+# Python Virtual Environment
+venv/
+ENV/
+env/
+
+# Python Cache & Bytecode
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Flask local config
+instance/
+.env
+.flaskenv
+
+# OS metadata
+.DS_Store
+Thumbs.db
